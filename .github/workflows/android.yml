@@ -1,0 +1,43 @@
+
+name: AZIMUT ONLINE Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract game
+        run: |
+          mkdir extracted
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP"
+          unzip -o "$ZIP" -d extracted
+          PROJECT=$(find extracted -name project.godot -print -quit)
+          test -n "$PROJECT"
+          cp -a "$(dirname "$PROJECT")"/. .
+
+      - name: Build Android APK
+        run: |
+          mkdir -p build
+          docker run --rm \
+            -v "$PWD":/project \
+            -w /project \
+            barichello/godot-ci:4.3.0 \
+            godot --headless --path /project \
+            --export-debug "Android" build/AZIMUT_ONLINE.apk
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AZIMUT-ONLINE-APK
+          path: build/AZIMUT_ONLINE.apk
